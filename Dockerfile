@@ -1,5 +1,6 @@
-# Estágio 1: compila o jar (Maven wrapper do projeto, sem rodar testes: o CI já os roda)
-FROM eclipse-temurin:21-jdk AS build
+# Estágio 1: compila o jar (Maven wrapper do projeto, sem rodar testes: o CI já os roda).
+# Roda na arquitetura de quem compila: o jar é o mesmo para amd64 e arm64, só o estágio 2 muda.
+FROM --platform=$BUILDPLATFORM eclipse-temurin:21-jdk AS build
 WORKDIR /build
 COPY .mvn .mvn
 COPY mvnw pom.xml ./
