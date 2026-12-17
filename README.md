@@ -298,6 +298,12 @@ O `Dockerfile` é multi-stage: compila com o Maven wrapper e roda só com o JRE 
 
 **Publicação:** todo push na `main` que passa nos testes publica a imagem `ghcr.io/guh99998/moneypilot` com as tags `latest` e o SHA do commit. A VPS mantém um clone do repositório na `main`, só para ter o compose e o `.env`, e baixa a imagem pronta; não compila nada.
 
+**CD:** depois de publicar a imagem para amd64 e arm64, o GitHub Actions conecta por SSH à VPS e executa `scripts/deploy.sh`. O script exige um clone limpo que possa avançar por fast-forward, baixa a imagem do SHA exato, salva e verifica um dump em `~/moneypilot-deploy-backups/`, atualiza o checkout e recria apenas o app. O job falha se o contêiner não ficar saudável. Backups anteriores não são removidos automaticamente; acompanhe o espaço disponível e estabeleça uma retenção adequada.
+
+Configure os secrets do repositório `DEPLOY_HOST`, `DEPLOY_USER`, `DEPLOY_PATH` (caminho absoluto do clone na VPS), `DEPLOY_KEY` (chave privada de uma credencial de deploy) e `DEPLOY_KNOWN_HOSTS` (linha `known_hosts` do servidor, com impressão digital verificada por um canal confiável). O usuário SSH precisa acessar o clone, Docker e o banco pelo Compose. Mantenha o `.env` somente na VPS. O primeiro deploy automático só ocorre após a configuração desses secrets e um push na `main` que passe no CI.
+
+Em falha de inicialização, inspecione o job e a VPS antes de tentar rollback: trocar a imagem não desfaz migrations. A cópia anterior ao deploy permite recuperação, mas restaurar o banco também desfaz alterações posteriores ao dump.
+
 Primeira instalação:
 
 ```bash
