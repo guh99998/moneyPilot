@@ -279,7 +279,7 @@ export const api = {
         list: (query) => request('/accounts', { query }),
         create: (body) => request('/accounts', { method: 'POST', body }),
         update: (id, body) => request(`/accounts/${id}`, { method: 'PUT', body }),
-        remove: (id) => request(`/accounts/${id}`, { method: 'DELETE' }),
+        remove: (id) => request(`/accounts/${id}`, { method: 'DELETE', query: { deleteTransactions: true } }),
         balance: (id) => request(`/accounts/${id}/balance`),
         invoices: (id) => request(`/accounts/${id}/invoices`)
     },
@@ -361,5 +361,6 @@ export async function fetchAll(listFn) {
         const next = normalizePage(await listFn({ page, size: 100 }));
         items.push(...next.content);
     }
+    if (listFn === api.categories.list) items.sort((a, b) => a.name.localeCompare(b.name, 'pt-BR', { sensitivity: 'base' }) || a.id - b.id);
     return items;
 }

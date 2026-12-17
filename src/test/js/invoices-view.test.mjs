@@ -394,6 +394,9 @@ test('an open invoice paid in full shows "Paga adiantada"', async () => {
 
     const view = await renderInvoices();
 
+    situationSelect(view).value = '';
+    await situationSelect(view).dispatch('change');
+
     assert.match(text(bodyRows(view)[0]), /Paga adiantada/);
 });
 

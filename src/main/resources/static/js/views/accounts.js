@@ -113,7 +113,7 @@ export async function renderAccounts() {
     function askDelete(account) {
         confirmDialog({
             title: 'Excluir conta',
-            message: `"${account.name}" será removida. Se houver lançamentos ligados a ela, a API vai recusar a exclusão.`,
+            message: `Deseja excluir "${account.name}" e todos os seus lan\u00e7amentos?\n\nTransfer\u00eancias tamb\u00e9m ser\u00e3o removidas das outras contas, alterando seus saldos. T\u00edtulos pagos por esses lan\u00e7amentos voltar\u00e3o a ficar em aberto; t\u00edtulos e recorr\u00eancias perder\u00e3o o v\u00ednculo com esta conta. Compras recorrentes do cart\u00e3o ser\u00e3o apagadas. Esta a\u00e7\u00e3o n\u00e3o pode ser desfeita.`,
             confirmLabel: 'Excluir',
             onConfirm: async () => {
                 await api.accounts.remove(account.id);

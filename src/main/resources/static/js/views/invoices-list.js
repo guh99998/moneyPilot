@@ -41,7 +41,7 @@ export function buildRows(cards, invoicesByCard) {
 export function filterInvoices(rows, filters) {
     return rows.filter(({ card, invoice }) => {
         if (filters.cardId && String(card.id) !== String(filters.cardId)) return false;
-        if (filters.status === UNPAID ? invoice.status === 'PAID' : filters.status && invoice.status !== filters.status) return false;
+        if (filters.status === UNPAID ? invoice.status === 'PAID' || isPaidInAdvance(invoice) : filters.status && invoice.status !== filters.status) return false;
         if (filters.dueFrom && invoice.dueDate < filters.dueFrom) return false;
         if (filters.dueTo && invoice.dueDate > filters.dueTo) return false;
         return true;

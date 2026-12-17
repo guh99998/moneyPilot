@@ -41,10 +41,10 @@ test('the empty status shows every invoice, paid ones included', () => {
     assert.equal(filterInvoices(ROWS, { ...EMPTY_FILTERS, status: '' }).length, 6);
 });
 
-test('the not paid filter keeps an open invoice that was paid in advance', () => {
+test('the not paid filter hides an open invoice that was paid in advance', () => {
     const rows = buildRows([NUBANK], new Map([[7, [inv('2026-04-17', 'OPEN', '100.00', '100.00')]]]));
 
-    assert.equal(filterInvoices(rows, EMPTY_FILTERS).length, 1);
+    assert.equal(filterInvoices(rows, EMPTY_FILTERS).length, 0);
 });
 
 test('the card filter keeps only that card', () => {

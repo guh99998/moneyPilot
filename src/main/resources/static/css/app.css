@@ -1039,7 +1039,7 @@ dialog.dialog-wide { width: min(620px, calc(100vw - 24px)); }
 .invoice-purchases summary:hover { color: var(--text); }
 .invoice-purchases[open] summary::before { content: '▾'; }
 .invoice-purchase-list { list-style: none; margin: 0; padding: 0; }
-.invoice-purchase { display: grid; grid-template-columns: 5.5rem 1fr auto; gap: .5rem; padding: .35rem 0; border-top: 1px solid var(--border); }
+.invoice-purchase { display: grid; grid-template-columns: 5.5rem minmax(0, 1fr) auto auto; align-items: center; gap: .5rem; padding: .35rem 0; border-top: 1px solid var(--border); }
 .invoice-purchase-date { color: var(--text-muted); font-variant-numeric: tabular-nums; }
 .invoice-purchase-amount { font-variant-numeric: tabular-nums; white-space: nowrap; }
 .invoice-empty-link { text-align: center; margin: 0 0 1rem; }
@@ -1077,5 +1077,8 @@ dialog.dialog-wide { width: min(620px, calc(100vw - 24px)); }
     .recurring-item .badge { grid-column: 1 / -1; justify-self: start; }
 }
 .invoice-status-badges { display: inline-flex; flex-wrap: wrap; gap: .25rem .75rem; align-items: center; }
-.invoice-purchase-actions { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: .25rem; }
+.invoice-purchase-actions { display: flex; flex-wrap: nowrap; gap: .25rem; }
+@media (max-width: 480px) {
+    .invoice-purchase-actions { grid-column: 1 / -1; }
+}
 .invoice-purchase-actions .btn-sm { min-height: 44px; }

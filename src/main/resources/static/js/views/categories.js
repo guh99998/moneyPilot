@@ -79,10 +79,7 @@ export async function renderCategories() {
 
         try {
             const categories = await fetchAll(api.categories.list);
-            const sorted = [...categories].sort((a, b) => {
-                if (a.type !== b.type) return a.type === 'INCOME' ? -1 : 1;
-                return a.name.localeCompare(b.name, 'pt-BR');
-            });
+            const sorted = categories;
 
             view.replaceChildren(head(), el('div', { class: 'card' }, [
                 sorted.length ? table(sorted) : emptyState('Nenhuma categoria disponível.')

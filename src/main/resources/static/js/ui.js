@@ -245,7 +245,7 @@ export function confirmDialog({ title, message, confirmLabel = 'Confirmar', onCo
 
     dialog.append(el('div', { class: 'dialog-body' }, [
         el('h2', { text: title }),
-        el('p', { text: message, style: 'color: var(--text-secondary); font-size: .9rem; margin: 0;' }),
+        el('p', { text: message, style: 'color: var(--text-secondary); font-size: .9rem; margin: 0; white-space: pre-line;' }),
         el('div', { class: 'dialog-actions' }, [
             el('button', { type: 'button', text: 'Cancelar', onClick: () => dialog.close() }),
             confirmBtn
