@@ -292,16 +292,16 @@ As credenciais do banco e o `JWT_SECRET` não têm valor default no código: var
 
 ## Deploy
 
-Hospedado em uma VPS com Docker Compose (`docker-compose.prod.yml`): Postgres 18 com volume nomeado e a aplicação, com limite de memória e heap da JVM fixados porque a VPS é compartilhada com outros apps. O HTTPS fica num Caddy compartilhado da VPS, que alcança a aplicação pela rede Docker externa `proxy`.
+Hospedado em uma VM ARM (Ampere A1) do Always Free da Oracle Cloud, com Docker Compose (`docker-compose.prod.yml`): Postgres 18 com volume nomeado e a aplicação, com limite de memória e heap da JVM fixados. O HTTPS fica num Caddy na mesma VM, que alcança a aplicação pela rede Docker externa `proxy`.
 
 O `Dockerfile` é multi-stage: compila com o Maven wrapper e roda só com o JRE 21, com usuário sem privilégio. O jar sai com nome fixo (`target/moneyPilot.jar`), então trocar a `<version>` do `pom.xml` não quebra o boot.
 
-**Publicação:** todo push na `main` que passa nos testes publica a imagem `ghcr.io/guh99998/moneypilot` com as tags `latest` e o SHA do commit. A VPS mantém um clone do repositório na `main`, só para ter o compose e o `.env`, e baixa a imagem pronta; não compila nada.
+**Publicação:** todo push na `main` que passa nos testes publica a imagem `ghcr.io/guh99998/moneypilot`, para `linux/amd64` e `linux/arm64`, com as tags `latest` e o SHA do commit. A VPS mantém um clone do repositório na `main`, só para ter o compose e o `.env`, e baixa a imagem pronta; não compila nada.
 
 Primeira instalação:
 
 ```bash
-docker network create proxy                           # uma vez por VPS, compartilhada com o Caddy
+docker network create proxy                           # uma vez por VPS, a rede que o Caddy usa para chegar ao app
 cp .env.production.example .env                       # preencher POSTGRES_PASSWORD, JWT_SECRET, CANONICAL_HOST, PUBLIC_URL, MAIL_FROM_ADDRESS, RESEND_API_KEY, SUPPORT_EMAIL e (opcional) GOOGLE_CLIENT_ID
 docker compose -f docker-compose.prod.yml up -d
 ```

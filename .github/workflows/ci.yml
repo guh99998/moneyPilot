@@ -36,6 +36,8 @@ jobs:
       packages: write
     steps:
       - uses: actions/checkout@v7
+      # QEMU roda o estágio final em arm64 (VM ARM da Oracle); o jar compila uma vez só, na arquitetura do runner
+      - uses: docker/setup-qemu-action@v3
       - uses: docker/setup-buildx-action@v4
       - uses: docker/login-action@v4
         with:
@@ -46,6 +48,7 @@ jobs:
         with:
           context: .
           push: true
+          platforms: linux/amd64,linux/arm64
           tags: |
             ghcr.io/guh99998/moneypilot:latest
             ghcr.io/guh99998/moneypilot:${{ github.sha }}
