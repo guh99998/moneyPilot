@@ -83,5 +83,13 @@ jobs:
           printf '%s\n' "$DEPLOY_KEY" > ~/.ssh/deploy_key
           printf '%s\n' "$DEPLOY_KNOWN_HOSTS" > ~/.ssh/known_hosts
           chmod 600 ~/.ssh/deploy_key ~/.ssh/known_hosts
-          ssh -i ~/.ssh/deploy_key -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes \
-            "$DEPLOY_USER@$DEPLOY_HOST" "bash -s -- '$DEPLOY_PATH' '$DEPLOY_SHA'" < scripts/deploy.sh
+          script_base64=$(base64 -w 0 scripts/deploy.sh)
+          set +e
+          deploy_output=$(ssh -i ~/.ssh/deploy_key -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes \
+            "$DEPLOY_USER@$DEPLOY_HOST" \
+            "bash -c \"\$(printf %s '$script_base64' | base64 -d)\" -- '$DEPLOY_PATH' '$DEPLOY_SHA'" < /dev/null)
+          deploy_status=$?
+          set -e
+          printf '%s\n' "$deploy_output"
+          [ "$deploy_status" -eq 0 ]
+          grep -Fq "Deployment $DEPLOY_SHA is healthy." <<< "$deploy_output"
