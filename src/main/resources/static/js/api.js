@@ -279,13 +279,22 @@ export const api = {
         list: (query) => request('/accounts', { query }),
         create: (body) => request('/accounts', { method: 'POST', body }),
         update: (id, body) => request(`/accounts/${id}`, { method: 'PUT', body }),
-        remove: (id) => request(`/accounts/${id}`, { method: 'DELETE' }),
+        remove: (id) => request(`/accounts/${id}`, { method: 'DELETE', query: { deleteTransactions: true } }),
         balance: (id) => request(`/accounts/${id}/balance`),
         invoices: (id) => request(`/accounts/${id}/invoices`)
     },
 
     invoices: {
         payable: () => request('/invoices/payable')
+    },
+
+    recurringPurchases: {
+        list: (query) => request('/recurring-purchases', { query }),
+        create: (body) => request('/recurring-purchases', { method: 'POST', body }),
+        update: (id, body) => request(`/recurring-purchases/${id}`, { method: 'PUT', body }),
+        remove: (id) => request(`/recurring-purchases/${id}`, { method: 'DELETE' }),
+        deactivate: (id) => request(`/recurring-purchases/${id}/deactivate`, { method: 'POST' }),
+        materialize: () => request('/recurring-purchases/materialize', { method: 'POST' })
     },
 
     categories: {
@@ -298,7 +307,7 @@ export const api = {
     transactions: {
         list: (query) => request('/transactions', { query }),
         create: (body) => request('/transactions', { method: 'POST', body }),
-        update: (id, body) => request(`/transactions/${id}`, { method: 'PUT', body }),
+        update: (id, body, query) => request(`/transactions/${id}`, { method: 'PUT', body, query }),
         remove: (id) => request(`/transactions/${id}`, { method: 'DELETE' }),
         transfer: (body) => request('/transactions/transfers', { method: 'POST', body }),
         createInstallments: (body) => request('/transactions/installments', { method: 'POST', body }),
@@ -352,5 +361,6 @@ export async function fetchAll(listFn) {
         const next = normalizePage(await listFn({ page, size: 100 }));
         items.push(...next.content);
     }
+    if (listFn === api.categories.list) items.sort((a, b) => a.name.localeCompare(b.name, 'pt-BR', { sensitivity: 'base' }) || a.id - b.id);
     return items;
 }

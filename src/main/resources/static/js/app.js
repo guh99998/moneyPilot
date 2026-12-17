@@ -286,3 +286,7 @@ window.addEventListener('session:expired', () => {
 });
 
 render();
+
+if ('serviceWorker' in navigator) {
+    navigator.serviceWorker.register('/app/sw.js').catch(() => {});
+}

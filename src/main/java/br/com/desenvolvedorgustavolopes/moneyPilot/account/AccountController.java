@@ -82,8 +82,8 @@ public class AccountController {
     })
     @DeleteMapping("/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
-    public void deleteAccountById(@PathVariable Long id) {
-        service.deleteAccountById(id);
+    public void deleteAccountById(@PathVariable Long id, @RequestParam(defaultValue = "false") boolean deleteTransactions) {
+        service.deleteAccountById(id, deleteTransactions);
     }
 
     @Operation(summary = "Consulta o saldo", description = "Saldo atual da conta: saldo inicial somado aos lançamentos.")

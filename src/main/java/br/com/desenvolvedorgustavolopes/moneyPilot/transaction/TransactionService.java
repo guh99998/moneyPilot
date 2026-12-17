@@ -125,19 +125,33 @@ public class TransactionService {
         return new TransactionResponse(transaction, account.getName(), category.getName(), bill);
     }
 
-    public TransactionResponse updateTransaction(Long id, TransactionRequest request) {
+    @Transactional
+    public TransactionResponse updateTransaction(Long id, TransactionRequest request, EditScope scope) {
         Transaction transaction = this.findOwnedTransaction(id);
         Long userId = userProvider.getCurrentUserId();
+        EditScope editScope = scope == null ? EditScope.ONLY_THIS : scope;
+        boolean installment = transaction.getInstallmentGroupId() != null;
 
         if (transaction.getTransferGroupId() != null)
             throw new TransactionIsTransferException(id);
 
-        if (transaction.getInstallmentGroupId() != null)
-            throw new TransactionIsInstallmentException(id);
-
         if (billRepository.existsByTransactionId(id))
             throw new TransactionLinkedToBillException(id);
 
+        if (editScope == EditScope.THIS_AND_FOLLOWING && !installment)
+            throw new InvalidInstallmentRequestException("scope", "O alcance 'esta e as seguintes' só vale para parcela");
+
+        if (installment) {
+            // Spec 028, regra 2: a parcela continua no cartão e no tipo em que nasceu.
+            if (!transaction.getAccountId().equals(request.accountId()))
+                throw new InvalidInstallmentRequestException("accountId", "A conta de uma parcela não muda");
+            if (transaction.getType() != request.type())
+                throw new InvalidInstallmentRequestException("type", "O tipo de uma parcela não muda");
+        }
+
+        List<Transaction> range = editScope == EditScope.THIS_AND_FOLLOWING
+                ? repository.findAllByInstallmentGroupIdAndInstallmentNumberGreaterThanEqual(transaction.getInstallmentGroupId(), transaction.getInstallmentNumber())
+                : List.of(transaction);
 
         Account account = accountRepository.findByIdAndUserId(request.accountId(), userId).orElseThrow(() -> new AccountNotFoundException(request.accountId()));
 
@@ -146,16 +160,22 @@ public class TransactionService {
         if (!category.getType().name().equals(request.type().name()))
             throw new CategoryTypeMismatchException(request.categoryId(), request.type());
 
+        Instant now = Instant.now();
+
+        for (Transaction item : range) {
+            item.setCategoryId(request.categoryId());
+            item.setAmount(request.amount());
+            item.setDescription(request.description());
+            item.setUpdatedAt(now);
+        }
 
         transaction.setAccountId(request.accountId());
-        transaction.setCategoryId(request.categoryId());
-        transaction.setAmount(request.amount());
         transaction.setType(request.type());
-        transaction.setDescription(request.description());
         transaction.setDate(request.date());
-        transaction.setUpdatedAt(Instant.now());
 
-        return new TransactionResponse(repository.save(transaction), account.getName(), category.getName());
+        repository.saveAll(range);
+
+        return new TransactionResponse(transaction, account.getName(), category.getName());
     }
 
     public void deleteTransaction(Long id) {
@@ -228,25 +248,44 @@ public class TransactionService {
             throw new CategoryTypeMismatchException(request.categoryId(), TransactionType.EXPENSE);
 
         int count = request.installments();
-        if (request.totalAmount().compareTo(BigDecimal.valueOf(count, 2)) < 0)
-            throw new InstallmentAmountTooSmallException(BigDecimal.valueOf(count, 2), count);
+        boolean hasTotal = request.totalAmount() != null;
+        boolean hasInstallmentAmount = request.installmentAmount() != null;
 
-        BigDecimal base = request.totalAmount().divide(BigDecimal.valueOf(count), 2, RoundingMode.DOWN);
-        BigDecimal residue = request.totalAmount().subtract(base.multiply(BigDecimal.valueOf(count)));
+        // Spec 016, regras 39 a 41: um dos dois valores; parcela atual só com o valor da parcela.
+        if (hasTotal && hasInstallmentAmount)
+            throw new InvalidInstallmentRequestException("installmentAmount", "Informe o valor total ou o valor da parcela, não os dois");
+        if (!hasTotal && !hasInstallmentAmount)
+            throw new InvalidInstallmentRequestException("totalAmount", "Informe o valor total ou o valor da parcela");
+        if (request.currentInstallment() != null && hasTotal)
+            throw new InvalidInstallmentRequestException("currentInstallment", "A parcela atual só vale com o valor da parcela");
+
+        int first = request.currentInstallment() == null ? 1 : request.currentInstallment();
+        if (first > count)
+            throw new InvalidInstallmentRequestException("currentInstallment", "A parcela atual não pode passar do número de parcelas");
+
+        BigDecimal base = BigDecimal.ZERO;
+        BigDecimal residue = BigDecimal.ZERO;
+        if (hasTotal) {
+            if (request.totalAmount().compareTo(BigDecimal.valueOf(count, 2)) < 0)
+                throw new InstallmentAmountTooSmallException(BigDecimal.valueOf(count, 2), count);
+
+            base = request.totalAmount().divide(BigDecimal.valueOf(count), 2, RoundingMode.DOWN);
+            residue = request.totalAmount().subtract(base.multiply(BigDecimal.valueOf(count)));
+        }
 
         UUID groupId = UUID.randomUUID();
         Instant now = Instant.now();
         List<Transaction> installments = new ArrayList<>();
 
-        for (int i = 1; i <= count; i++) {
+        for (int i = first; i <= count; i++) {
             Transaction transaction = new Transaction();
 
             transaction.setAccountId(account.getId());
             transaction.setCategoryId(category.getId());
-            transaction.setAmount(i == 1 ? base.add(residue) : base);
+            transaction.setAmount(hasInstallmentAmount ? request.installmentAmount() : (i == 1 ? base.add(residue) : base));
             transaction.setType(TransactionType.EXPENSE);
             transaction.setDescription(request.description());
-            transaction.setDate(request.date().plusMonths(i - 1));
+            transaction.setDate(request.date().plusMonths(i - first));
             transaction.setInstallmentGroupId(groupId);
             transaction.setInstallmentNumber(i);
             transaction.setInstallmentTotal(count);

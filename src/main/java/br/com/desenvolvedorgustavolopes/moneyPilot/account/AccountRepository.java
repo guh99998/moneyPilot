@@ -28,4 +28,24 @@ public interface AccountRepository extends JpaRepository<Account, Long> {
     @Modifying(flushAutomatically = true, clearAutomatically = true)
     @Query("DELETE FROM Account a WHERE a.userId = :userId")
     int deleteAllByUserId(@Param("userId") Long userId);
+    @Modifying
+    @Query(value = "UPDATE bills SET status = 'OPEN', settled_at = NULL, settled_amount = NULL, transaction_id = NULL WHERE user_id = :userId AND transaction_id IN (SELECT id FROM transactions WHERE account_id = :accountId)", nativeQuery = true)
+    int reopenSettledBills(@Param("userId") Long userId, @Param("accountId") Long accountId);
+
+    @Modifying
+    @Query(value = "UPDATE bills SET account_id = NULL WHERE user_id = :userId AND account_id = :accountId", nativeQuery = true)
+    int detachBills(@Param("userId") Long userId, @Param("accountId") Long accountId);
+
+    @Modifying
+    @Query(value = "UPDATE bill_recurrences SET account_id = NULL WHERE user_id = :userId AND account_id = :accountId", nativeQuery = true)
+    int detachRecurrences(@Param("userId") Long userId, @Param("accountId") Long accountId);
+
+    @Modifying
+    @Query(value = "DELETE FROM transactions WHERE account_id IN (SELECT id FROM accounts WHERE user_id = :userId) AND transfer_group_id IN (SELECT transfer_group_id FROM transactions WHERE account_id = :accountId AND transfer_group_id IS NOT NULL)", nativeQuery = true)
+    int deleteTransfers(@Param("userId") Long userId, @Param("accountId") Long accountId);
+
+    @Modifying
+    @Query(value = "DELETE FROM transactions WHERE account_id = :accountId", nativeQuery = true)
+    int deleteTransactions(@Param("accountId") Long accountId);
+
 }

@@ -5,6 +5,7 @@ import { googleButton, googleErrorMessage } from '../google.js';
 import { deleteCard } from './profile-delete.js';
 import { tabs } from './profile-tabs.js';
 import { availabilityCard } from './profile-availability.js';
+import { installCard } from '../install.js';
 
 const CREATED_AT_FORMAT = new Intl.DateTimeFormat('pt-BR', { dateStyle: 'long', timeZone: 'America/Sao_Paulo' });
 
@@ -108,7 +109,7 @@ async function load(view, focusKey) {
             },
             items: [
                 { id: 'data', label: 'Dados', content: [dataCard(profile, reload, focus)] },
-                { id: 'available', label: 'Preferências', content: [availabilitySlot] },
+                { id: 'available', label: 'Preferências', content: [availabilitySlot, installCard()] },
                 {
                     id: 'security',
                     label: 'Acesso e segurança',

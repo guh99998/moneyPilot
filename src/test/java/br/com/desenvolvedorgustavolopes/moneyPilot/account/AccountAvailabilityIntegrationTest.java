@@ -19,6 +19,7 @@ import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -145,6 +146,24 @@ class AccountAvailabilityIntegrationTest extends AbstractIntegrationTest {
                 "SELECT counts_as_available FROM accounts WHERE user_id = ? AND type = 'INVESTMENT'", Boolean.class, userId));
         assertEquals(4, jdbcTemplate.queryForObject(
                 "SELECT COUNT(*) FROM accounts WHERE user_id = ? AND type <> 'INVESTMENT' AND counts_as_available", Integer.class, userId));
+    }
+
+    @Test
+    void deletingAnAccountWithConfirmationRemovesTransfersAndReopensBills() throws Exception {
+        String token = registerAndLogin();
+        Long account = create(token, AccountType.CHECKING, null);
+        Long other = create(token, AccountType.CHECKING, null);
+        Long user = jdbcTemplate.queryForObject("SELECT user_id FROM accounts WHERE id = ?", Long.class, account);
+        Long category = jdbcTemplate.queryForObject("SELECT id FROM categories WHERE user_id IS NULL LIMIT 1", Long.class);
+        UUID group = UUID.randomUUID();
+        jdbcTemplate.update("INSERT INTO transactions(account_id, amount, type, date, transfer_group_id) VALUES (?, 10, 'EXPENSE', CURRENT_DATE, ?), (?, 10, 'INCOME', CURRENT_DATE, ?)", account, group, other, group);
+        Long transaction = jdbcTemplate.queryForObject("INSERT INTO transactions(account_id, category_id, amount, type, date) VALUES (?, ?, 5, 'EXPENSE', CURRENT_DATE) RETURNING id", Long.class, account, category);
+        Long bill = jdbcTemplate.queryForObject("INSERT INTO bills(user_id, account_id, category_id, amount, due_date, type, status, settled_at, settled_amount, transaction_id) VALUES (?, ?, ?, 5, CURRENT_DATE, 'PAYABLE', 'SETTLED', NOW(), 5, ?) RETURNING id", Long.class, user, account, category, transaction);
+        mockMvc.perform(delete("/api/v1/accounts/{id}", account).param("deleteTransactions", "true")
+                .header(HttpHeaders.AUTHORIZATION, bearer(token))).andExpect(status().isNoContent());
+        assertEquals(0, jdbcTemplate.queryForObject("SELECT COUNT(*) FROM accounts WHERE id = ?", Integer.class, account));
+        assertEquals(0, jdbcTemplate.queryForObject("SELECT COUNT(*) FROM transactions WHERE transfer_group_id = ?", Integer.class, group));
+        assertEquals("OPEN", jdbcTemplate.queryForObject("SELECT status FROM bills WHERE id = ? AND account_id IS NULL AND transaction_id IS NULL", String.class, bill));
     }
 
     // ---- helpers ----
