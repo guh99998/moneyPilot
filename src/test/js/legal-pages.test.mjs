@@ -21,7 +21,7 @@ test('the privacy policy covers the data, the purpose, the providers, the retent
     for (const heading of ['Quais dados guardamos', 'Para que usamos', 'Com quem os dados passam', 'Por quanto tempo guardamos', 'Seus direitos']) {
         assert.ok(privacy.includes(`<h2>${heading}</h2>`), heading);
     }
-    for (const provider of ['Resend', 'Google', 'Hostinger', 'Cloudflare']) {
+    for (const provider of ['Resend', 'Google', 'Oracle Cloud', 'Cloudflare']) {
         assert.ok(privacy.includes(provider), provider);
     }
     assert.match(privacy, /até 14 dias/);
